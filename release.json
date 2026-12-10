@@ -1,9 +1,9 @@
 {
-  "release": "2026-12-10-01",
+  "release": "2026-12-10-02",
   "build_date": "2026-12-10",
   "mode": "PUBLIC_PREVIEW",
-  "part_observations": 975,
-  "research_groups": 94,
+  "part_observations": 988,
+  "research_groups": 105,
   "evidence_recheck_date": "2026-12-09",
   "independent_review_complete": false,
   "installed_fit_confirmed": false,
