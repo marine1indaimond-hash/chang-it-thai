@@ -1,0 +1,55 @@
+/* View helpers for the research snapshot. Review/installation gates remain explicit. */
+(()=>{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const region=s=>({TH:'ไทย',US:'สหรัฐฯ',AU:'ออสเตรเลีย',JP:'ญี่ปุ่น',GLOBAL:'ข้อมูลภาพรวม',UNKNOWN:'ยังไม่ยืนยัน'}[s]||s);
+const type=s=>({OFFICIAL_MANUFACTURER:'ผู้ผลิต',THIRD_PARTY:'บุคคลที่สาม',UNKNOWN:'รอจำแนกแหล่ง'}[s]||s);
+function link(id){const s=window.CATALOG.sources[id];if(!s||!/^https?:\/\//i.test(s.url))return '';return `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)} ↗</a>`;}
+function sourceExtra(s){if(!s.research)return '';return `<p class="research-source-meta">${esc(type(s.sourceType))} • ภูมิภาค: ${esc(region(s.region))} • ${esc({RETRIEVED:'อ่านแหล่งแล้ว',NOT_RETRIEVED:'ยังไม่ได้อ่านแหล่ง',ACCESS_LIMITED:'การเข้าถึงจำกัด'}[s.accessStatus]||'ยังไม่ยืนยันการเข้าถึง')} • รอตรวจอิสระ</p>`;}
+function configurationWarnings(c){return (c?.conflicts||[]).map(f=>`<div class="note configuration-conflict"><b>ข้อมูลจากแหล่งเดียวกันขัดแย้ง: ${esc(({ram_configuration:'การจัดแถว RAM',display_panel_type:'ชนิดจอภาพ'})[f.field]||f.field)}</b><p>${esc(f.firstValue)} / ${esc(f.secondValue)} — เก็บค่านี้เป็น “ยังไม่ยืนยัน” ระหว่างรอตรวจ</p>${link(f.source)}</div>`).join('');}
+function modelExtra(m){if(!m.research)return '';return `<section class="research-detail"><h3>ข้อมูลจากงานวิจัย</h3><p>กลุ่มรุ่น ${esc(m.baseCode)} • ภูมิภาคอ้างอิง ${esc(region(m.region))} • รอตรวจอิสระ</p>${link(m.source)}<div class="note">ชื่อกลุ่มรุ่นและรายการในแค็ตตาล็อกไม่ได้ยืนยันว่าชิ้นส่วนติดตั้งอยู่ในเครื่องทุก configuration</div><h3>รายการสินค้า / configuration ที่มีหลักฐาน (${m.configurations.length})</h3>${m.configurations.map(c=>`<details class="configuration"><summary>${esc(c.label)}</summary><p>ภูมิภาค: ${esc(region(c.region))} • ${c.evidenceStatus.startsWith('THIRD_PARTY')?'ข้อมูลจากบุคคลที่สาม':'ข้อมูลตามแหล่งอ้างอิง'} • รอตรวจอิสระ</p>${configurationWarnings(c)}<dl>${c.facts.map(f=>`<div><dt>${esc(f.label)}</dt><dd>${f.value==='UNKNOWN'?'<span class="unknown">ยังไม่ยืนยัน</span>':esc(f.value)}${f.sources.length?`<small>${f.sources.map(link).join(' · ')}</small>`:''}</dd></div>`).join('')}</dl>${link(c.source)}</details>`).join('')||'<p>ยังไม่มี configuration เฉพาะสินค้าที่จับคู่ได้</p>'}</section>`;}
+function summary(){const r=window.RESEARCH_CATALOG;if(!r)return '';const s=r.stats;return `<details class="research-summary" aria-label="สถานะข้อมูลวิจัย"><summary class="research-summary-toggle"><span>ข้อมูลอ้างอิง · ${s.baseModels} กลุ่มรุ่น · ${s.partObservations} รายการ</span><span>รอตรวจอิสระ · ดูสถานะ</span></summary><div class="research-summary-body"><div><span class="eyebrow">ข้อมูลวิจัยที่เชื่อมแล้ว</span><h2>${s.baseModels} กลุ่มรุ่น · ${s.partObservations} รายการรหัสอ้างอิง</h2><p>${s.configurations} configuration · ${s.distinctPartCodes} รหัสไม่ซ้ำแยกแบรนด์ · สร้างชุดเว็บ ${esc(s.date)}</p></div><p class="review-callout">${r.displayAuthorization?'ผู้ใช้อนุมัติให้แสดงบนเว็บแล้ว<br>รอตรวจสอบภายหลัง':'ยังรอตรวจอิสระ'}<br>ยังไม่ยืนยันการติดตั้งหรือรหัสทดแทน</p>${r.identityAudit?`<details><summary>ผลตรวจเลขล่าสุด · ${esc(r.identityAudit.checkedDate)}</summary><p>พบเลขเดิม 936 แถวในหลักฐานผู้ผลิตซ้ำ · เพิ่ม 39 รายการ · ยังขาดรหัส User ${r.identityAudit.counts.unresolved_component_identifiers} รายการ</p><p>เป้าหมาย 40 กลุ่มรุ่น ยังไม่มีรายการอะไหล่ ${r.identityAudit.counts.priority_groups_without_parts} กลุ่ม · ยืนยันเฉพาะตัวตนรหัส การติดตั้งจริงและข้อมูลที่ขัดกันยังรอตรวจ</p></details>`:''}<details><summary>รายการรอตรวจ — เก็บไว้ตรวจภายหลัง</summary><p>Acer: ตรวจอิสระ ${r.pendingReviews.Acer} รายการ · HP: ตรวจอิสระ ${r.pendingReviews.HP} รายการ</p><p>คิวรอผู้ใช้ตรวจ: ${r.userReviewPending??r.preliminaryUserReviewCount??0} หัวข้อ</p><p>ASUS / HP / Dell ยังมีข้อมูลและหลักฐานค้างตรวจ Phase 6 ยังไม่เสร็จ การเชื่อมเว็บครั้งนี้ไม่ปิดงานเหล่านั้น</p></details></div></details>`;}
+function init(){const main=document.querySelector('main');const page=document.querySelector('#pageDocument')?.dataset?.info;if(main&&window.RESEARCH_CATALOG&&!['privacy','terms'].includes(page))main.insertAdjacentHTML('afterbegin',summary());}
+function identifierInfo(p){
+ const component=p.searchCode||((p.componentModel&&p.componentModel!=='UNKNOWN')?p.componentModel:null);
+ const consumable=p.codeRole==='COMMERCIAL_PRODUCT_CODE'||!component&&p.kind==='consumable';
+ const code=component||(consumable?p.code:null);
+ const brand=window.CATALOG.models.find(m=>m.id===p.model)?.brand||'';
+ const caption=consumable?'รหัส User · รุ่นสินค้าตามผู้ผลิต · ใช้ค้นหาสินค้า':'รหัส User · รหัสรุ่นตัวอะไหล่ · ใช้ค้นหาชิ้นส่วน';
+ const query=(consumable||!code?brand+' ':'')+'"'+(code||p.code)+'"';
+ return {code,caption,consumable,copyValue:consumable&&brand?brand+' '+code:code||p.code,url:'https://www.google.com/search?q='+encodeURIComponent(query),referenceCaption:p.research?'รหัสอะไหล่บริการของผู้ผลิตเครื่อง':'รหัสอ้างอิงจากข้อมูลเดิม / รหัสบริการ'};
+}
+function identifierActions(info,label){return `<div class="identifier-actions"><button class="copy" data-copy="${esc(info.copyValue)}">คัดลอกรหัส ${esc(info.copyValue)}</button><a href="${esc(info.url)}" target="_blank" rel="noopener noreferrer">${label||'ค้น Google'} ↗</a></div>`;}
+function auditDetails(p){
+ const candidate=p.identityAudit;
+ const audit=candidate&&candidate.code===p.code&&candidate.modelId===p.model&&candidate.name===p.name&&candidate.componentIdentifier===(p.searchCode||'')&&candidate.sourceUrl===window.CATALOG.sources[p.source]?.url?candidate:null;
+ const source=p.identifierSourceUrl&&/^https:\/\//.test(p.identifierSourceUrl)?`<a href="${esc(p.identifierSourceUrl)}" target="_blank" rel="noopener noreferrer">หลักฐานรหัสตัวชิ้น ↗</a>`:'';
+ const qualifier=p.identifierLimitations?.includes('Keyboard-module family')?'รหัสโมดูลคีย์บอร์ดร่วมหลายแบบ ต้องเทียบภาษา ไฟคีย์บอร์ด และรหัสชุดประกอบ':p.searchCodeType==='LITERAL_OEM_DESCRIPTION_TOKEN'&&!p.codeRole?'รหัสจากคำอธิบายผู้ผลิต อาจยังไม่ใช่รหัสฉลากฉบับเต็ม':'';
+ return `${audit?.status==='OEM_IDENTIFIER_REFOUND'?`<p class="part-audit-status">พบเลขตรงกับแหล่งผู้ผลิต · ตรวจ ${esc(audit.checkedDate)}<small>ยืนยันตัวตนรหัสตามแหล่งอ้างอิง · การติดตั้งจริงและรหัสทดแทนยังไม่ยืนยัน</small>${audit.specificationStatus==='Conflicting'?'<small class="unknown">สเปกความจุยังขัดแย้ง เก็บเป็นยังไม่ยืนยัน</small>':''}${audit.limitation?`<small>${esc(audit.limitation)}</small>`:''}</p>`:''}${qualifier?`<p class="identifier-qualifier">${esc(qualifier)}</p>`:''}${source}`;
+}
+function codeInfo(p,mode='user'){
+ const user=identifierInfo(p);
+ if(mode!=='technician'||user.consumable)return {...user,isTechnician:false};
+ const brand=window.CATALOG.models.find(m=>m.id===p.model)?.brand||'';
+ return {code:p.code,copyValue:p.code,url:'https://www.google.com/search?q='+encodeURIComponent(brand+' "'+p.code+'"'),caption:'รหัสช่าง · Service PN / FRU / รหัสอ้างอิง',isTechnician:true,consumable:false};
+}
+const normalizeSearch=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\s.\-]/g,'');
+function partSearchText(p,mode='all'){
+ const info=identifierInfo(p),user=info.code?[info.code,info.copyValue].join(' '):'',technician=info.consumable?'':String(p.code||'');
+ return mode==='user'?user:mode==='technician'?technician:[p.name,p.category,p.identifierVariant,user,technician].filter(Boolean).join(' ');
+}
+function matchesPart(p,query,mode='all'){return normalizeSearch(partSearchText(p,mode)).includes(normalizeSearch(query));}
+function searchModeOptions(mode='all',scope='catalog'){return [['all',scope==='parts'?'ทั้งหมด · ชื่อและรหัสอะไหล่':'ทั้งหมด / รุ่นและอะไหล่'],['user','รหัส User · บนตัวชิ้นส่วน'],['technician','รหัสช่าง · PN / FRU']].map(([v,t])=>`<option value="${v}"${v===mode?' selected':''}>${t}</option>`).join('');}
+function searchPlaceholder(mode){return mode==='user'?'เช่น AP19B5K หรือ B156HAN02.1':mode==='technician'?'เช่น KT.00305.011 หรือ 800513-001':'ชื่อรุ่น ชื่ออะไหล่ หรือรหัส';}
+function searchHint(mode){return mode==='user'?'ค้นรหัสบนชิ้นส่วนที่มีหลักฐาน เช่น AP19B5K หรือ B156HAN02.1':mode==='technician'?'ค้นรหัสบริการ เช่น KT.00305.011 หรือ 800513-001':'ค้นชื่อรุ่น ชื่ออะไหล่ รหัส User หรือรหัสช่าง';}
+function partIdentifierBody(p,mode='user'){
+ if(mode==='technician'&&!identifierInfo(p).consumable){
+  const info=codeInfo(p,mode),user=identifierInfo(p);
+  return `<section class="part-search-id technician-identifier"><span class="identifier-label">${esc(info.caption)}</span><code class="technician-search-code">${esc(info.code)}</code>${identifierActions(info)}${user.code?`<div class="service-code-secondary"><small>รหัส User · บนตัวชิ้นส่วนตามหลักฐาน</small><code>${esc(user.code)}</code>${p.identifierVariant?`<small>${esc(p.identifierVariant)}</small>`:''}${identifierActions(user,'ค้นรหัส User')}</div>`:'<p class="unknown">ยังไม่มีรหัสรุ่นบนตัวอะไหล่ที่ยืนยันจากหลักฐาน</p>'}<small>รหัสบริการและรหัสบนชิ้นเป็นคนละชนิด การค้นหาไม่ได้ยืนยันว่าใช้แทนกันได้</small></section>`;
+ }
+ const info=identifierInfo(p),code=info.code;
+ return `<section class="part-search-id">${code?`<span class="identifier-label">${esc(info.caption)}</span><code class="component-search-code">${esc(code)}</code>${p.identifierVariant?`<small class="identifier-variant">${esc(p.identifierVariant)}</small>`:''}${identifierActions(info)}<small>${info.consumable?'รหัสสินค้าตามผู้ผลิต ตรวจตลาดและรุ่นเครื่องในแหล่งอ้างอิง':p.searchCodeType==='LITERAL_BATTERY_DESCRIPTION_TOKEN'?'อ่านรหัสจากคำอธิบายอะไหล่ในเอกสาร ยังไม่ได้ตรวจฉลากบนชิ้นจริง':'รหัสรุ่นตัวชิ้นส่วนตามเอกสารอ้างอิง'}</small>`:'<p class="unknown">ยังไม่มีรหัสรุ่นบนตัวอะไหล่ที่ยืนยันจากหลักฐาน</p>'}${!info.consumable?`<div class="service-code-secondary"><small>${esc(info.referenceCaption)}</small><code>${esc(p.code)}</code><button class="copy" data-copy="${esc(p.code)}">คัดลอกรหัสบริการ</button>${!code?`<a href="${esc(info.url)}" target="_blank" rel="noopener noreferrer">ค้นรหัสอ้างอิงใน Google ↗</a>`:''}</div>`:''}<small>เทียบรหัสและสเปกกับชิ้นเดิมก่อนเลือกซื้อ รหัสสำหรับค้นหาไม่ได้ยืนยันว่าใช้แทนกันได้</small></section>`;
+}
+function partIdentifier(p,mode='user'){return partIdentifierBody(p,mode)+auditDetails(p);}
+function compactIdentifier(p){const info=identifierInfo(p);return `<div class="compact-part-id"><small>${esc(p.name)}</small>${info.code?`<small>${esc(info.caption)}</small><code>${esc(info.code)}</code>${p.identifierVariant?`<small class="identifier-variant">${esc(p.identifierVariant)}</small>`:''}`:`<small>ยังไม่มีรหัสรุ่นตัวอะไหล่</small><small>${esc(info.referenceCaption)}</small><code class="reference-only-code">${esc(p.code)}</code>`}${identifierActions(info,info.code?'ค้น Google':'ค้นรหัสอ้างอิง')}${info.code&&!info.consumable?`<small>รหัสบริการ: ${esc(p.code)}</small>`:''}</div>`;}
+window.ResearchUI={configurationWarnings,modelExtra,sourceExtra,identifierInfo,codeInfo,normalizeSearch,partSearchText,matchesPart,searchModeOptions,searchPlaceholder,searchHint,partIdentifier,compactIdentifier,auditDetails,init};
+})();
