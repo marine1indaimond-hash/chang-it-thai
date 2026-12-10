@@ -78355,7 +78355,7 @@ window.RESEARCH_CATALOG = {
   },
   "userReviewPending": 198,
   "publicRelease": {
-    "id": "2026-12-10-04",
+    "id": "2026-12-10-05",
     "buildDate": "2026-12-10",
     "sourceEvidenceRecheckDate": "2026-12-10",
     "manufacturerImagesPublished": false
